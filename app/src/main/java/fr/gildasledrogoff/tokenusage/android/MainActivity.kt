@@ -1,8 +1,8 @@
 package fr.gildasledrogoff.tokenusage
 
 import android.Manifest
-import android.os.Build
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.setContent
@@ -25,37 +25,41 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.fragment.app.FragmentActivity
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
-import fr.gildasledrogoff.tokenusage.feature.credits.CreditsScreen
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import fr.gildasledrogoff.tokenusage.R
-import fr.gildasledrogoff.tokenusage.core.security.AppLockManager
-import fr.gildasledrogoff.tokenusage.core.security.IntegrityGuard
-import fr.gildasledrogoff.tokenusage.ui.security.AppLockScreen
-import fr.gildasledrogoff.tokenusage.ui.security.CompromisedDeviceScreen
-import fr.gildasledrogoff.tokenusage.core.util.BatteryOptimizationHelper
-import fr.gildasledrogoff.tokenusage.core.workmanager.RefreshScheduler
-import fr.gildasledrogoff.tokenusage.core.workmanager.WorkManagerInitializer
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
-import fr.gildasledrogoff.tokenusage.feature.dashboard.DashboardScreen
-import fr.gildasledrogoff.tokenusage.feature.history.BalanceHistoryScreen
-import fr.gildasledrogoff.tokenusage.feature.settings.SettingsScreen
-import fr.gildasledrogoff.tokenusage.ui.theme.TokenUsageTheme
-import fr.gildasledrogoff.tokenusage.core.domain.repository.DisplayPreferencesRepository
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import fr.gildasledrogoff.tokenusage.core.domain.repository.DisplayPreferencesRepository
+import fr.gildasledrogoff.tokenusage.core.security.AppLockManager
+import fr.gildasledrogoff.tokenusage.core.security.IntegrityGuard
+import fr.gildasledrogoff.tokenusage.core.util.BatteryOptimizationHelper
+import fr.gildasledrogoff.tokenusage.core.workmanager.RefreshScheduler
+import fr.gildasledrogoff.tokenusage.core.workmanager.WorkManagerInitializer
+import fr.gildasledrogoff.tokenusage.feature.credits.CreditsScreen
+import fr.gildasledrogoff.tokenusage.feature.dashboard.DashboardScreen
+import fr.gildasledrogoff.tokenusage.feature.diagnostics.DiagnosticsScreen
+import fr.gildasledrogoff.tokenusage.feature.history.BalanceHistoryScreen
+import fr.gildasledrogoff.tokenusage.feature.settings.SettingsAccountsScreen
+import fr.gildasledrogoff.tokenusage.feature.settings.SettingsDestination
+import fr.gildasledrogoff.tokenusage.feature.settings.SettingsScreen
+import fr.gildasledrogoff.tokenusage.feature.settings.alerts.AlertsSettingsScreen
+import fr.gildasledrogoff.tokenusage.feature.settings.backup.BackupSettingsScreen
+import fr.gildasledrogoff.tokenusage.feature.settings.display.DisplaySettingsScreen
+import fr.gildasledrogoff.tokenusage.feature.settings.refresh.RefreshSettingsScreen
+import fr.gildasledrogoff.tokenusage.feature.settings.security.SecuritySettingsScreen
+import fr.gildasledrogoff.tokenusage.ui.security.AppLockScreen
+import fr.gildasledrogoff.tokenusage.ui.security.CompromisedDeviceScreen
+import fr.gildasledrogoff.tokenusage.ui.theme.TokenUsageTheme
 import javax.inject.Inject
-
 
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
-
     @Inject
     lateinit var integrityGuard: IntegrityGuard
 
@@ -67,15 +71,14 @@ class MainActivity : FragmentActivity() {
 
     @Inject
     lateinit var appLock: AppLockManager
+    private val batteryOptLauncher =
+        registerForActivityResult(
+            ActivityResultContracts.StartActivityForResult(),
+        ) {
+            WorkManagerInitializer.scheduleTokenRefresh(this)
+            refreshScheduler.applySaved()
+        }
 
-    private val batteryOptLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) {
-        WorkManagerInitializer.scheduleTokenRefresh(this)
-        refreshScheduler.applySaved()
-    }
-
-    
     private fun acceptRiskAndRestart() {
         integrityGuard.acceptRisk()
         val launch = packageManager.getLaunchIntentForPackage(packageName) ?: return
@@ -87,39 +90,35 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-
-        lifecycle.addObserver(object : DefaultLifecycleObserver {
-            override fun onStop(owner: LifecycleOwner) {
-                appLock.onAppHidden()
-            }
-        })
-
+        lifecycle.addObserver(
+            object : DefaultLifecycleObserver {
+                override fun onStop(owner: LifecycleOwner) {
+                    appLock.onAppHidden()
+                }
+            },
+        )
         if (integrityGuard.isVaultLocked) {
             setContent {
                 AppTheme {
                     CompromisedDeviceScreen(
                         threats = integrityGuard.threats,
                         onClose = ::finishAndRemoveTask,
-                        onAcceptRisk = ::acceptRiskAndRestart
+                        onAcceptRisk = ::acceptRiskAndRestart,
                     )
                 }
             }
             return
         }
-
         setContent {
             AppTheme {
                 val locked by appLock.isLocked.collectAsStateWithLifecycle()
-
                 if (locked) {
                     AppLockScreen(
                         onUnlock = appLock::unlock,
-                        onDisableLock = { appLock.setEnabled(false) }
+                        onDisableLock = { appLock.setEnabled(false) },
                     )
                     return@AppTheme
                 }
-
-                
                 if (BuildConfig.IS_DEBUG) {
                     LaunchedEffect(locked) {
                         if (locked) {
@@ -129,29 +128,24 @@ class MainActivity : FragmentActivity() {
                         }
                     }
                 }
-
                 val navController = rememberNavController()
                 val snackbarHostState = remember { SnackbarHostState() }
-
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    val permissionState = rememberPermissionState(Manifest.permission.POST_NOTIFICATIONS)
+                    val permissionState =
+                        rememberPermissionState(Manifest.permission.POST_NOTIFICATIONS)
                     val permissionMessage = stringResource(R.string.notif_permission_required)
-
                     LaunchedEffect(permissionState.status.isGranted) {
                         if (!permissionState.status.isGranted) {
                             permissionState.launchPermissionRequest()
                         }
                     }
-
                     LaunchedEffect(permissionState.status) {
                         if (!permissionState.status.isGranted) {
                             snackbarHostState.showSnackbar(permissionMessage)
                         }
                     }
                 }
-
                 var showBatteryDialog by remember { mutableStateOf(false) }
-
                 LaunchedEffect(Unit) {
                     if (!displayPreferences.batteryPromptAnswered &&
                         !BatteryOptimizationHelper.isIgnoringBatteryOptimizations(this@MainActivity)
@@ -159,7 +153,6 @@ class MainActivity : FragmentActivity() {
                         showBatteryDialog = true
                     }
                 }
-
                 if (showBatteryDialog) {
                     AlertDialog(
                         onDismissRequest = { showBatteryDialog = false },
@@ -169,16 +162,17 @@ class MainActivity : FragmentActivity() {
                             TextButton(onClick = {
                                 showBatteryDialog = false
                                 displayPreferences.markBatteryPromptAnswered()
-                                val launched = runCatching {
-                                    batteryOptLauncher.launch(
-                                        BatteryOptimizationHelper
-                                            .requestIgnoreBatteryOptimizationsIntent(this@MainActivity)
-                                    )
-                                }.isSuccess
+                                val launched =
+                                    runCatching {
+                                        batteryOptLauncher.launch(
+                                            BatteryOptimizationHelper
+                                                .requestIgnoreBatteryOptimizationsIntent(this@MainActivity),
+                                        )
+                                    }.isSuccess
                                 if (!launched) {
                                     runCatching {
                                         batteryOptLauncher.launch(
-                                            BatteryOptimizationHelper.openBatteryOptimizationSettingsIntent()
+                                            BatteryOptimizationHelper.openBatteryOptimizationSettingsIntent(),
                                         )
                                     }
                                 }
@@ -193,18 +187,17 @@ class MainActivity : FragmentActivity() {
                             }) {
                                 Text(stringResource(R.string.battery_dialog_decline))
                             }
-                        }
+                        },
                     )
                 }
-
                 Scaffold(
                     snackbarHost = { SnackbarHost(snackbarHostState) },
-                    contentWindowInsets = WindowInsets(0)
+                    contentWindowInsets = WindowInsets(0),
                 ) { paddingValues ->
                     NavHost(
                         navController = navController,
                         startDestination = "dashboard",
-                        modifier = Modifier.padding(paddingValues)
+                        modifier = Modifier.padding(paddingValues),
                     ) {
                         composable("dashboard") {
                             DashboardScreen(
@@ -213,7 +206,7 @@ class MainActivity : FragmentActivity() {
                                 },
                                 onNavigateToHistory = {
                                     navController.navigate("history")
-                                }
+                                },
                             )
                         }
                         composable("settings") {
@@ -221,23 +214,46 @@ class MainActivity : FragmentActivity() {
                                 onNavigateBack = {
                                     navController.popBackStack()
                                 },
+                                onNavigateTo = { navController.navigate(it.route) },
                                 onNavigateToCredits = {
                                     navController.navigate("credits")
-                                }
+                                },
+                                showDiagnostics = SETTINGS_DIAGNOSTICS_ROUTE_READY,
                             )
+                        }
+                        composable(SettingsDestination.ACCOUNTS.route) {
+                            SettingsAccountsScreen(onNavigateBack = { navController.popBackStack() })
+                        }
+                        composable(SettingsDestination.DISPLAY.route) {
+                            DisplaySettingsScreen(onNavigateBack = { navController.popBackStack() })
+                        }
+                        composable(SettingsDestination.ALERTS.route) {
+                            AlertsSettingsScreen(onNavigateBack = { navController.popBackStack() })
+                        }
+                        composable(SettingsDestination.REFRESH.route) {
+                            RefreshSettingsScreen(onNavigateBack = { navController.popBackStack() })
+                        }
+                        composable(SettingsDestination.BACKUP.route) {
+                            BackupSettingsScreen(onNavigateBack = { navController.popBackStack() })
+                        }
+                        composable(SettingsDestination.SECURITY.route) {
+                            SecuritySettingsScreen(onNavigateBack = { navController.popBackStack() })
+                        }
+                        composable("diagnostics") {
+                            DiagnosticsScreen(onNavigateBack = { navController.popBackStack() })
                         }
                         composable("credits") {
                             CreditsScreen(
                                 onNavigateBack = {
                                     navController.popBackStack()
-                                }
+                                },
                             )
                         }
                         composable("history") {
                             BalanceHistoryScreen(
                                 onNavigateBack = {
                                     navController.popBackStack()
-                                }
+                                },
                             )
                         }
                     }
@@ -246,11 +262,16 @@ class MainActivity : FragmentActivity() {
         }
     }
 
-    
     @Composable
     private fun AppTheme(content: @Composable () -> Unit) {
         val themeMode by displayPreferences.themeMode.collectAsStateWithLifecycle()
         val quotaDisplayMode by displayPreferences.quotaDisplayMode.collectAsStateWithLifecycle()
-        TokenUsageTheme(themeMode = themeMode, quotaDisplayMode = quotaDisplayMode, content = content)
+        TokenUsageTheme(
+            themeMode = themeMode,
+            quotaDisplayMode = quotaDisplayMode,
+            content = content,
+        )
     }
 }
+
+private const val SETTINGS_DIAGNOSTICS_ROUTE_READY = true

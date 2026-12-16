@@ -5,9 +5,14 @@ import android.content.Context
 import android.content.Intent
 
 class BootReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent?) {
-        if (intent?.action == Intent.ACTION_BOOT_COMPLETED) {
-            WorkManagerInitializer.scheduleTokenRefresh(context)
+    override fun onReceive(
+        context: Context,
+        intent: Intent?,
+    ) {
+        when (intent?.action) {
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            -> WorkManagerInitializer.scheduleTokenRefresh(context)
         }
     }
 }

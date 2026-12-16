@@ -6,15 +6,13 @@ import retrofit2.http.FormUrlEncoded
 import retrofit2.http.Headers
 import retrofit2.http.POST
 
-
 interface GitHubDeviceFlowService {
-
     @FormUrlEncoded
     @Headers("Accept: application/json")
     @POST("login/device/code")
     suspend fun requestDeviceCode(
         @Field("client_id") clientId: String = CopilotDto.CLIENT_ID,
-        @Field("scope") scope: String = CopilotDto.SCOPE
+        @Field("scope") scope: String = CopilotDto.SCOPE,
     ): Response<CopilotDto.DeviceCodeResponse>
 
     @FormUrlEncoded
@@ -23,7 +21,7 @@ interface GitHubDeviceFlowService {
     suspend fun pollAccessToken(
         @Field("device_code") deviceCode: String,
         @Field("client_id") clientId: String = CopilotDto.CLIENT_ID,
-        @Field("grant_type") grantType: String = CopilotDto.DEVICE_GRANT_TYPE
+        @Field("grant_type") grantType: String = CopilotDto.DEVICE_GRANT_TYPE,
     ): Response<CopilotDto.AccessTokenResponse>
 
     companion object {

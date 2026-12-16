@@ -1,12 +1,9 @@
 package fr.gildasledrogoff.tokenusage.core.domain.model
-
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-
 class CredentialTest {
-
     private fun isValid(token: String) = Credential.ClaudeWebCredential.isSessionKey(token)
 
     @Test

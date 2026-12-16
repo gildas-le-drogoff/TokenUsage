@@ -5,18 +5,16 @@ import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.Path
 
-
 interface ClaudeWebApiService {
-
     @GET("api/organizations")
     suspend fun getOrganizations(
-        @Header("Cookie") cookie: String
+        @Header("Cookie") cookie: String,
     ): Response<List<ClaudeDto.WebOrganization>>
 
     @GET("api/organizations/{orgId}/usage")
     suspend fun getUsage(
         @Path("orgId") orgId: String,
-        @Header("Cookie") cookie: String
+        @Header("Cookie") cookie: String,
     ): Response<ClaudeDto.OAuthUsageResponse>
 
     companion object {

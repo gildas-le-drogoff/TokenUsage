@@ -1,11 +1,9 @@
 package fr.gildasledrogoff.tokenusage.ui.theme
-
 import fr.gildasledrogoff.tokenusage.core.domain.model.UsageSeverity
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class QuotaStatusTest {
-
     @Test
     fun `remaining above 40 percent is healthy`() {
         assertEquals(QuotaStatus.HEALTHY, quotaStatusOf(0.41))

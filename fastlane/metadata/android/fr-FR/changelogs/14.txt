@@ -1,0 +1,8 @@
+- Plusieurs comptes pour tous les services
+- Alertes configurables (quota, solde bas) avec prévision d'épuisement
+- Indicateur de rythme et courbes d'utilisation par compte
+- Badges d'incident des fournisseurs sur le tableau de bord (optionnel)
+- Solde de crédit et dépenses mensuelles de l'API Claude
+- Sauvegardes protégées par mot de passe, export en QR codes si besoin
+- Écran de diagnostic du rafraîchissement en arrière-plan
+- Réglages en sous-écrans ; rafraîchissement plus fiable

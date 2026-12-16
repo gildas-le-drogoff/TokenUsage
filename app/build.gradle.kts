@@ -8,29 +8,51 @@ plugins {
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.kover)
 }
 val keystoreProperties =
     Properties().apply {
         val file = rootProject.file("keystore.properties")
         if (file.exists()) file.inputStream().use { load(it) }
     }
+
+fun gitOutput(vararg args: String): String =
+    runCatching {
+        providers.exec {
+            commandLine("git", *args)
+            workingDir = rootProject.projectDir
+            isIgnoreExitValue = true
+        }.standardOutput.asText.get().trim()
+    }.getOrDefault("").ifEmpty { "unknown" }
+
+val gitHash = gitOutput("rev-parse", "--short", "HEAD")
+val gitDate = gitOutput("log", "-1", "--format=%cs")
+
 android {
     namespace = "fr.gildasledrogoff.tokenusage"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "fr.gildasledrogoff.tokenusage"
         minSdk = 29
         targetSdk = 37
-        versionCode = 12
-        versionName = "0.1.2"
+        versionCode = 14
+        versionName = "0.2.1"
+        buildConfigField("String", "GIT_HASH", "\"$gitHash\"")
+        buildConfigField("String", "GIT_DATE", "\"$gitDate\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
         if (keystoreProperties.isNotEmpty()) {
             create("release") {
-                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile").removePrefix("../"))
+                storeFile = rootProject.file(
+                    keystoreProperties.getProperty("storeFile").removePrefix("../")
+                )
                 storePassword = keystoreProperties.getProperty("storePassword")
                 keyAlias = keystoreProperties.getProperty("keyAlias")
                 keyPassword = keystoreProperties.getProperty("keyPassword")
@@ -41,19 +63,17 @@ android {
     buildTypes {
         debug {
             isMinifyEnabled = false
-            // x86_64 est réservé aux builds de test (émulateurs).
-            ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64") }
+            enableAndroidTestCoverage = true
+            ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
             buildConfigField("Boolean", "IS_DEBUG", "true")
         }
         release {
-            // Never ship a debuggable build: blocks JDWP, run-as and heap dumps.
+
             isDebuggable = false
             isJniDebuggable = false
             isMinifyEnabled = true
             isShrinkResources = true
-            // Un seul APK universel ARM : F-Droid attend un APK par versionCode.
-            ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
-            // Build reproductible : pas de métadonnées git dans l'APK.
+            ndk { abiFilters += listOf("arm64-v8a") }
             vcsInfo { include = false }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -64,39 +84,19 @@ android {
             buildConfigField("Boolean", "IS_DEBUG", "false")
         }
 
-        // Staging : performances release (R8 + shrinkResources, non
-        // debuggable, clé release) mais données d'exemple du debug (source
-        // set partagé src/demoData) et relaxations du debug via IS_DEBUG :
-        create("staging") {
-            initWith(getByName("release"))
-            matchingFallbacks += listOf("release")
-            applicationIdSuffix = ".staging"
-            versionNameSuffix = "-staging"
-            buildConfigField("Boolean", "IS_DEBUG", "true")
-            ndk { abiFilters += "x86_64" }
-        }
+
     }
 
-    // F-Droid refuse le bloc de métadonnées de dépendances (chiffré avec une
-    // clé Google) qu'AGP ajoute par défaut au bloc de signature.
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
     }
 
-    // Données d'exemple embarquées uniquement dans les build types debug et
+
     sourceSets {
         getByName("debug") {
             java.directories.add("src/demoData/java")
             kotlin.directories.add("src/demoData/java")
-        }
-        getByName("staging") {
-            java.directories.add("src/demoData/java")
-            kotlin.directories.add("src/demoData/java")
-        }
-        getByName("testStaging") {
-            java.directories.add("src/testDebug/java")
-            kotlin.directories.add("src/testDebug/java")
         }
     }
 
@@ -105,21 +105,30 @@ android {
         targetCompatibility = JavaVersion.VERSION_25
     }
 
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
     }
-
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
     androidResources {
         localeFilters += listOf("en", "fr", "zh")
     }
 
     packaging {
-        // Build reproductible : sans cela, AGP strippe les .so quand un NDK est
-        // installé et les laisse intacts sinon (cas du serveur F-Droid), ce qui
-        // donne deux APK différents.
         jniLibs {
             keepDebugSymbols += "**/*.so"
+            // Compress native libs in the APK (smaller download; extracted at install).
+            useLegacyPackaging = true
+        }
+        dex {
+            useLegacyPackaging = true
         }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -138,6 +147,49 @@ kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_25
     }
+}
+
+// runTest, TestScope, advanceUntilIdle...: experimental coroutine test APIs, opted into for test sources only.
+tasks
+    .withType<KotlinCompile>()
+    .matching { it.name.contains("UnitTest") || it.name.contains("AndroidTest") }
+    .configureEach { compilerOptions.optIn.add("kotlinx.coroutines.ExperimentalCoroutinesApi") }
+
+
+kover {
+    reports {
+        filters {
+            excludes {
+                classes(
+                    "*_Factory",
+                    "*_Factory\$*",
+                    "*_HiltModules*",
+                    "*_HiltComponents*",
+                    "*_MembersInjector",
+                    "Hilt_*",
+                    "*.Hilt_*",
+                    "dagger.hilt.internal.*",
+                    "hilt_aggregated_deps.*",
+                    "*_GeneratedInjector",
+                    "*_Impl",
+                    "*_Impl\$*",
+                    "*.BuildConfig",
+                    "*.R",
+                    "*.R\$*",
+                    "*ComposableSingletons*",
+                    "*.ui.theme.ThemeKt",
+                    "*.ui.theme.DimensKt",
+                )
+                annotatedBy(
+                    "androidx.compose.ui.tooling.preview.Preview",
+                    "androidx.compose.ui.tooling.preview.PreviewLightDark",
+                )
+            }
+        }
+    }
+}
+dependencyLocking {
+    lockAllConfigurations()
 }
 
 dependencies {
@@ -159,13 +211,14 @@ dependencies {
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.android.compiler)
-    implementation(libs.hilt.navigation.compose)
+    implementation(libs.hilt.lifecycle.viewmodel.compose)
     implementation(libs.hilt.work)
     ksp(libs.hilt.compiler)
+    ksp(libs.kotlin.metadata.jvm)
 
     implementation(libs.retrofit)
     implementation(libs.okhttp)
-    implementation(libs.okhttp.logging)
+    debugImplementation(libs.okhttp.logging)
     implementation(libs.retrofit.kotlinx.serialization)
 
     implementation(libs.kotlinx.serialization.json)
@@ -174,8 +227,8 @@ dependencies {
 
     implementation(libs.work.runtime.ktx)
 
-    // Security: Tink primitives, keysets wrapped by an AndroidKeyStore AES-GCM key
-    // (replaces the deprecated androidx.security:security-crypto).
+
+
     implementation(libs.tink.android)
     implementation(libs.androidx.biometric)
 
@@ -193,17 +246,22 @@ dependencies {
 
     implementation(libs.sqlcipher.android)
     implementation(libs.sqlite.ktx)
+    testImplementation(libs.okhttp.logging)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
     testImplementation(libs.mockwebserver)
     testImplementation(libs.mockito.core)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.room.testing)
+    testImplementation(libs.work.testing)
+    testImplementation(composeBom)
+    testImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
 
-    // Captures fastlane (generate-screenshots.sh) : test instrumenté Compose.
     androidTestImplementation(composeBom)
     androidTestImplementation(libs.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.runner)
-    // ui-test-junit4 tire un Espresso trop ancien pour les API récentes
-    // (InputManager.getInstance supprimé) : version forcée.
     androidTestImplementation(libs.espresso.core)
 }

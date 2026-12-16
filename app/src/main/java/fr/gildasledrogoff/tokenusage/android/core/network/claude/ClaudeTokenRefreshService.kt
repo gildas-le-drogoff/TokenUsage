@@ -6,13 +6,12 @@ import retrofit2.http.FormUrlEncoded
 import retrofit2.http.POST
 
 interface ClaudeTokenRefreshService {
-
     @FormUrlEncoded
     @POST("v1/oauth/token")
     suspend fun refreshToken(
         @Field("grant_type") grantType: String = "refresh_token",
         @Field("refresh_token") refreshToken: String,
-        @Field("client_id") clientId: String = CLAUDE_CLIENT_ID
+        @Field("client_id") clientId: String = CLAUDE_CLIENT_ID,
     ): Response<ClaudeDto.TokenRefreshResponse>
 
     companion object {

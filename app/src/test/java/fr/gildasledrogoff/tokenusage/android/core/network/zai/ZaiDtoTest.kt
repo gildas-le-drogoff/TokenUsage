@@ -1,5 +1,4 @@
 package fr.gildasledrogoff.tokenusage.core.network.zai
-
 import fr.gildasledrogoff.tokenusage.core.network.zai.ZaiDto.displayName
 import fr.gildasledrogoff.tokenusage.core.network.zai.ZaiDto.planName
 import org.junit.Assert.assertEquals
@@ -7,11 +6,10 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ZaiDtoTest {
-
     private fun limit(
         type: String,
         unit: Int,
-        number: Int = 1
+        number: Int = 1,
     ) = ZaiDto.QuotaLimit(type = type, unit = unit, number = number)
 
     @Test

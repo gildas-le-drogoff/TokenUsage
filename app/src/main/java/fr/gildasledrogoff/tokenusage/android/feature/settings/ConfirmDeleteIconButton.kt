@@ -18,18 +18,16 @@ import fr.gildasledrogoff.tokenusage.R
 @Composable
 internal fun ConfirmDeleteIconButton(
     contentDescription: String,
-    onConfirmed: () -> Unit
+    onConfirmed: () -> Unit,
 ) {
     var showWarning by rememberSaveable { mutableStateOf(false) }
-
     IconButton(onClick = { showWarning = true }) {
         Icon(
             painter = painterResource(R.drawable.ic_delete_rounded),
             contentDescription = contentDescription,
-            tint = MaterialTheme.colorScheme.error
+            tint = MaterialTheme.colorScheme.error,
         )
     }
-
     if (showWarning) {
         AlertDialog(
             onDismissRequest = { showWarning = false },
@@ -39,14 +37,17 @@ internal fun ConfirmDeleteIconButton(
                     showWarning = false
                     onConfirmed()
                 }) {
-                    Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
+                    Text(
+                        stringResource(R.string.action_delete),
+                        color = MaterialTheme.colorScheme.error,
+                    )
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showWarning = false }) {
                     Text(stringResource(R.string.action_cancel))
                 }
-            }
+            },
         )
     }
 }

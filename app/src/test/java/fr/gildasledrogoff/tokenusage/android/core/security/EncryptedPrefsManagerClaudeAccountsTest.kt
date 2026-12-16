@@ -1,5 +1,4 @@
 package fr.gildasledrogoff.tokenusage.core.security
-
 import fr.gildasledrogoff.tokenusage.core.domain.model.AiService
 import fr.gildasledrogoff.tokenusage.core.domain.model.ClaudeAccount
 import fr.gildasledrogoff.tokenusage.core.domain.model.Credential
@@ -14,7 +13,6 @@ import org.mockito.Mockito.`when`
 import java.time.Instant
 
 class EncryptedPrefsManagerClaudeAccountsTest {
-
     private lateinit var store: InMemorySharedPreferences
     private lateinit var prefs: EncryptedPrefsManager
 
@@ -32,9 +30,7 @@ class EncryptedPrefsManagerClaudeAccountsTest {
         store.data["CLAUDE_auth_mode"] = "web_session"
         store.data["CLAUDE_org_id"] = "org-legacy"
         store.data["CLAUDE_5-Hour_resets_at"] = 1_700_000_000L
-
         val accounts = prefs.getClaudeAccounts()
-
         assertEquals(1, accounts.size)
         assertEquals(Credential.ClaudeWebCredential("sk-ant-sid02-legacy"), accounts[0].credential)
         assertEquals("org-legacy", prefs.getClaudeOrgId(accounts[0].id))
@@ -50,9 +46,7 @@ class EncryptedPrefsManagerClaudeAccountsTest {
         store.data["CLAUDE_refresh_token"] = "oauth-refresh"
         store.data["CLAUDE_expires_at"] = 1_800_000_000L
         store.data["CLAUDE_rate_limit_tier"] = "Max"
-
         val credential = prefs.getClaudeAccounts().single().credential as Credential.ClaudeCredential
-
         assertEquals("oauth-access", credential.accessToken)
         assertEquals("oauth-refresh", credential.refreshToken)
         assertEquals(Instant.ofEpochSecond(1_800_000_000L), credential.expiresAt)
@@ -64,10 +58,9 @@ class EncryptedPrefsManagerClaudeAccountsTest {
         prefs.saveClaudeAccounts(
             listOf(
                 ClaudeAccount("a", "Perso", Credential.ClaudeWebCredential("sk-ant-sid02-a")),
-                ClaudeAccount("b", "Work", Credential.ClaudeWebCredential("sk-ant-sid02-b"))
-            )
+                ClaudeAccount("b", "Work", Credential.ClaudeWebCredential("sk-ant-sid02-b")),
+            ),
         )
-
         assertTrue(prefs.hasCredential(AiService.CLAUDE))
         assertEquals(Credential.ClaudeWebCredential("sk-ant-sid02-a"), prefs.loadCredential(AiService.CLAUDE))
     }
@@ -77,10 +70,8 @@ class EncryptedPrefsManagerClaudeAccountsTest {
         val account = ClaudeAccount("a", "Perso", Credential.ClaudeWebCredential("sk-ant-sid02-a"))
         prefs.saveClaudeAccounts(listOf(account))
         prefs.saveClaudeOrgId("a", "org-a")
-
         prefs.saveClaudeAccounts(listOf(account.copy(label = "Personal")))
         assertEquals("org-a", prefs.getClaudeOrgId("a"))
-
         prefs.saveClaudeAccounts(listOf(account.copy(credential = Credential.ClaudeWebCredential("sk-ant-sid02-new"))))
         assertNull(prefs.getClaudeOrgId("a"))
     }
@@ -90,12 +81,10 @@ class EncryptedPrefsManagerClaudeAccountsTest {
         prefs.saveClaudeAccounts(
             listOf(
                 ClaudeAccount("a", "", Credential.ClaudeWebCredential("sk-ant-sid02-a")),
-                ClaudeAccount("b", "", Credential.ClaudeWebCredential("sk-ant-sid02-b"))
-            )
+                ClaudeAccount("b", "", Credential.ClaudeWebCredential("sk-ant-sid02-b")),
+            ),
         )
-
         prefs.deleteClaudeAccount("a")
-
         assertEquals(listOf("b"), prefs.getClaudeAccounts().map { it.id })
     }
 }

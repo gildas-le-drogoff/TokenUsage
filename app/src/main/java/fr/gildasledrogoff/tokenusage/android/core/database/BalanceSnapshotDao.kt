@@ -6,7 +6,6 @@ import androidx.room.Query
 
 @Dao
 interface BalanceSnapshotDao {
-
     @Insert
     suspend fun insert(snapshot: BalanceSnapshotEntity): Long
 
@@ -15,12 +14,12 @@ interface BalanceSnapshotDao {
         SELECT * FROM balance_snapshots
         WHERE service = :service AND accountId = :accountId AND timestamp >= :fromMillis
         ORDER BY timestamp ASC
-        """
+        """,
     )
     suspend fun snapshotsSince(
         service: String,
         accountId: String,
-        fromMillis: Long
+        fromMillis: Long,
     ): List<BalanceSnapshotEntity>
 
     @Query(
@@ -29,9 +28,12 @@ interface BalanceSnapshotDao {
         WHERE service = :service AND accountId = :accountId
         ORDER BY timestamp DESC
         LIMIT 1
-        """
+        """,
     )
-    suspend fun latest(service: String, accountId: String): BalanceSnapshotEntity?
+    suspend fun latest(
+        service: String,
+        accountId: String,
+    ): BalanceSnapshotEntity?
 
     @Query("SELECT * FROM balance_snapshots ORDER BY timestamp ASC")
     suspend fun allSnapshots(): List<BalanceSnapshotEntity>

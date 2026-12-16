@@ -1,11 +1,9 @@
 package fr.gildasledrogoff.tokenusage.core.backup
-
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PasswordStrengthTest {
-
     private fun s(p: String) = PasswordStrengthEstimator.strength(p)
 
     @Test

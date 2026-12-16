@@ -28,77 +28,78 @@ import fr.gildasledrogoff.tokenusage.core.domain.model.QuotaDisplayMode
 import fr.gildasledrogoff.tokenusage.core.domain.model.ThemeMode
 
 private val SeedColor = Color(0xFF6650A4)
-
-private val LightColorScheme = lightColorScheme(
-    primary = SeedColor,
-    secondary = Color(0xFF625B71),
-    tertiary = Color(0xFF7D5260)
-)
-
-private val DarkColorScheme = darkColorScheme(
-    primary = Color(0xFFD0BCFF),
-    secondary = Color(0xFFCCC2DC),
-    tertiary = Color(0xFFEFB8C8)
-)
-
-
+private val LightColorScheme =
+    lightColorScheme(
+        primary = SeedColor,
+        secondary = Color(0xFF625B71),
+        tertiary = Color(0xFF7D5260),
+    )
+private val DarkColorScheme =
+    darkColorScheme(
+        primary = Color(0xFFD0BCFF),
+        secondary = Color(0xFFCCC2DC),
+        tertiary = Color(0xFFEFB8C8),
+    )
 val LocalQuotaDisplayMode = compositionLocalOf { QuotaDisplayMode.REMAINING }
-
 
 @Composable
 fun TokenUsageTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     quotaDisplayMode: QuotaDisplayMode = QuotaDisplayMode.REMAINING,
     dynamicColor: Boolean = true,
-    content: @Composable () -> Unit
+    content: @Composable () -> Unit,
 ) {
-    val darkTheme = when (themeMode) {
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-    }
-    val context = LocalContext.current
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    val darkTheme =
+        when (themeMode) {
+            ThemeMode.SYSTEM -> isSystemInDarkTheme()
+            ThemeMode.LIGHT -> false
+            ThemeMode.DARK -> true
         }
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
+    val context = LocalContext.current
+    val colorScheme =
+        when {
+            dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+                if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            }
 
+            darkTheme -> {
+                DarkColorScheme
+            }
+
+            else -> {
+                LightColorScheme
+            }
+        }
     val activity = remember(context) { context.findActivity() as? ComponentActivity }
     LaunchedEffect(activity, darkTheme) {
         activity?.enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(TRANSPARENT, TRANSPARENT) { darkTheme },
-            navigationBarStyle = SystemBarStyle.auto(LIGHT_NAV_SCRIM, DARK_NAV_SCRIM) { darkTheme }
+            navigationBarStyle = SystemBarStyle.auto(LIGHT_NAV_SCRIM, DARK_NAV_SCRIM) { darkTheme },
         )
     }
-
     val widthDp = LocalConfiguration.current.screenWidthDp
     val dimens = remember(widthDp) { Dimens.forWidth(widthClassOf(widthDp)) }
-
     CompositionLocalProvider(
         LocalStatusColors provides if (darkTheme) DarkStatusColors else LightStatusColors,
         LocalDimens provides dimens,
-        LocalQuotaDisplayMode provides quotaDisplayMode
+        LocalQuotaDisplayMode provides quotaDisplayMode,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            content = content
+            content = content,
         )
     }
 }
-
 
 private val LIGHT_NAV_SCRIM = argb(0xe6, 0xFF, 0xFF, 0xFF)
 private val DARK_NAV_SCRIM = argb(0x80, 0x1b, 0x1b, 0x1b)
 
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
-
+private tailrec fun Context.findActivity(): Activity? =
+    when (this) {
+        is Activity -> this
+        is ContextWrapper -> baseContext.findActivity()
+        else -> null
+    }
 
 val MaterialTheme.dimens: Dimens
     @Composable

@@ -1,11 +1,9 @@
 package fr.gildasledrogoff.tokenusage.core.security
-
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.IOException
 
 class SecureValueCodecTest {
-
     @Test
     fun `round-trips every supported type`() {
         val values = listOf<Any>("héllo ✓", "", 42, Long.MAX_VALUE, 1.5f, true, false, setOf("a", "b", ""))

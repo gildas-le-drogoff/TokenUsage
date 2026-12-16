@@ -13,10 +13,9 @@ import com.google.crypto.tink.daead.DeterministicAeadConfig
 import com.google.crypto.tink.daead.PredefinedDeterministicAeadParameters
 import java.util.Base64
 
-
 internal class TinkKeysetVault(
     private val storage: SharedPreferences,
-    private val masterKey: Aead
+    private val masterKey: Aead,
 ) {
     init {
         AeadConfig.register()
@@ -27,31 +26,36 @@ internal class TinkKeysetVault(
         loadOrCreate(VALUE_KEYSET, PredefinedAeadParameters.AES256_GCM)
             .getPrimitive(RegistryConfiguration.get(), Aead::class.java)
     }
-
     val keyDaead: DeterministicAead by lazy {
         loadOrCreate(KEY_KEYSET, PredefinedDeterministicAeadParameters.AES256_SIV)
             .getPrimitive(RegistryConfiguration.get(), DeterministicAead::class.java)
     }
 
     @Synchronized
-    private fun loadOrCreate(name: String, parameters: Parameters): KeysetHandle {
+    private fun loadOrCreate(
+        name: String,
+        parameters: Parameters,
+    ): KeysetHandle {
         val associatedData = "$KEYSET_AAD_PREFIX$name".toByteArray(Charsets.UTF_8)
         storage.getString(name, null)?.let { stored ->
             return TinkProtoKeysetFormat.parseEncryptedKeyset(
                 Base64.getDecoder().decode(stored),
                 masterKey,
                 associatedData,
-                RegistryConfiguration.get()
+                RegistryConfiguration.get(),
             )
         }
         val handle = KeysetHandle.generateNew(parameters, RegistryConfiguration.get())
-        val wrapped = TinkProtoKeysetFormat.serializeEncryptedKeyset(
-            handle,
-            masterKey,
-            associatedData,
-            RegistryConfiguration.get()
-        )
-        check(storage.edit().putString(name, Base64.getEncoder().encodeToString(wrapped)).commit()) {
+        val wrapped =
+            TinkProtoKeysetFormat.serializeEncryptedKeyset(
+                handle,
+                masterKey,
+                associatedData,
+                RegistryConfiguration.get(),
+            )
+        check(
+            storage.edit().putString(name, Base64.getEncoder().encodeToString(wrapped)).commit(),
+        ) {
             "Unable to persist keyset $name"
         }
         return handle

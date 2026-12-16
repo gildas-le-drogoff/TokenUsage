@@ -1,5 +1,4 @@
 package fr.gildasledrogoff.tokenusage.core.network.fx
-
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -7,14 +6,20 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ExchangeRateParsersTest {
-
-    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+    private val json =
+        Json {
+            ignoreUnknownKeys = true
+            isLenient = true
+        }
 
     @Test
     fun `frankfurter rate is parsed`() {
-        val parsed = ExchangeRateParsers.parseFrankfurter(
-            """{"date":"2026-11-15","base":"USD","quote":"EUR","rate":0.90285}""", "USD", json
-        )
+        val parsed =
+            ExchangeRateParsers.parseFrankfurter(
+                """{"date":"2026-11-15","base":"USD","quote":"EUR","rate":0.90285}""",
+                "USD",
+                json,
+            )
         assertNotNull(parsed)
         assertEquals(0.90285, parsed!!.rate, 1e-9)
         assertEquals("2026-11-15", parsed.date)
@@ -49,7 +54,8 @@ class ExchangeRateParsersTest {
     }
 
     companion object {
-        val ECB_SAMPLE = """
+        val ECB_SAMPLE =
+            """
             <?xml version="1.0" encoding="UTF-8"?>
             <gesmes:Envelope xmlns:gesmes="http://www.gesmes.org/xml/2002-08-01" xmlns="http://www.ecb.int/vocabulary/2002-08-01/eurofxref">
                 <gesmes:subject>Reference rates</gesmes:subject>
@@ -61,6 +67,6 @@ class ExchangeRateParsersTest {
                     </Cube>
                 </Cube>
             </gesmes:Envelope>
-        """.trimIndent()
+            """.trimIndent()
     }
 }

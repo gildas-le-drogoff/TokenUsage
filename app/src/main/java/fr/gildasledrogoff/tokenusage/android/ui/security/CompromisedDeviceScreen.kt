@@ -27,57 +27,57 @@ import androidx.compose.ui.unit.dp
 import fr.gildasledrogoff.tokenusage.R
 import fr.gildasledrogoff.tokenusage.core.security.IntegrityThreat
 
-
 @Composable
 fun CompromisedDeviceScreen(
     threats: Set<IntegrityThreat>,
     onClose: () -> Unit,
-    onAcceptRisk: (() -> Unit)? = null
+    onAcceptRisk: (() -> Unit)? = null,
 ) {
     val isExpanded = LocalConfiguration.current.screenWidthDp >= EXPANDED_WIDTH_DP
     val spacing = if (isExpanded) 24.dp else 16.dp
     val contentFraction = if (isExpanded) 0.6f else 1f
-
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(spacing),
-            contentAlignment = Alignment.Center
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .safeDrawingPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(spacing),
+            contentAlignment = Alignment.Center,
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth(contentFraction),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(spacing)
+                verticalArrangement = Arrangement.spacedBy(spacing),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_gpp_bad),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.size(48.dp)
+                    modifier = Modifier.size(48.dp),
                 )
                 Text(
                     text = stringResource(R.string.integrity_title),
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onBackground,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
                 )
                 Text(
                     text = stringResource(R.string.integrity_message),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
                 )
                 if (threats.isNotEmpty()) {
                     val labels = threats.map { "• " + threatLabel(it) }
                     Text(
-                        text = (listOf(stringResource(R.string.integrity_threats_header)) + labels)
-                            .joinToString("\n"),
+                        text =
+                            (listOf(stringResource(R.string.integrity_threats_header)) + labels)
+                                .joinToString("\n"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
+                        textAlign = TextAlign.Center,
                     )
                 }
                 if (onAcceptRisk == null) {
@@ -85,7 +85,7 @@ fun CompromisedDeviceScreen(
                         text = stringResource(R.string.integrity_open_app),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
+                        textAlign = TextAlign.Center,
                     )
                 }
                 Button(onClick = onClose, modifier = Modifier.fillMaxWidth()) {
@@ -99,7 +99,7 @@ fun CompromisedDeviceScreen(
                         text = stringResource(R.string.integrity_accept_risk_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
+                        textAlign = TextAlign.Center,
                     )
                 }
             }
@@ -108,13 +108,14 @@ fun CompromisedDeviceScreen(
 }
 
 @Composable
-private fun threatLabel(threat: IntegrityThreat): String = stringResource(
-    when (threat) {
-        IntegrityThreat.ROOT -> R.string.integrity_threat_root
-        IntegrityThreat.HOOKING_FRAMEWORK -> R.string.integrity_threat_hooking
-        IntegrityThreat.DEBUGGER -> R.string.integrity_threat_debugger
-        IntegrityThreat.TAMPERED_BUILD -> R.string.integrity_threat_tampered
-    }
-)
+private fun threatLabel(threat: IntegrityThreat): String =
+    stringResource(
+        when (threat) {
+            IntegrityThreat.ROOT -> R.string.integrity_threat_root
+            IntegrityThreat.HOOKING_FRAMEWORK -> R.string.integrity_threat_hooking
+            IntegrityThreat.DEBUGGER -> R.string.integrity_threat_debugger
+            IntegrityThreat.TAMPERED_BUILD -> R.string.integrity_threat_tampered
+        },
+    )
 
 private const val EXPANDED_WIDTH_DP = 600
